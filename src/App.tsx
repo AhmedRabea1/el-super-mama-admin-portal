@@ -1,0 +1,69 @@
+import { Switch, Route, Redirect } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
+import { AdminLayout } from "@/components/layout/AdminLayout";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import Login from "@/pages/login";
+import Dashboard from "@/pages/dashboard";
+import Users from "@/pages/users";
+import UserDetail from "@/pages/user-detail";
+import Subscriptions from "@/pages/subscriptions";
+import Transactions from "@/pages/transactions";
+import Settings from "@/pages/settings";
+import Programs from "@/pages/programs";
+import ProgramDetail from "@/pages/program-detail";
+import PhaseDetail from "@/pages/phase-detail";
+import WeekDetail from "@/pages/week-detail";
+import DayDetail from "@/pages/day-detail";
+
+const queryClient = new QueryClient();
+
+function ProtectedRoute({ component: Component }: { component: any }) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center bg-background">Loading...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect to="/login" />;
+  }
+
+  return (
+    <AdminLayout>
+      <Component />
+    </AdminLayout>
+  );
+}
+
+function AppRouter() {
+  return (
+    <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/" component={() => <Redirect to="/dashboard" />} />
+      <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
+      <Route path="/users" component={() => <ProtectedRoute component={Users} />} />
+      <Route path="/users/:id" component={() => <ProtectedRoute component={UserDetail} />} />
+      <Route path="/subscriptions" component={() => <ProtectedRoute component={Subscriptions} />} />
+      <Route path="/transactions" component={() => <ProtectedRoute component={Transactions} />} />
+      <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
+      <Route path="/programs" component={() => <ProtectedRoute component={Programs} />} />
+      <Route path="/programs/:id" component={() => <ProtectedRoute component={ProgramDetail} />} />
+      <Route path="/phases/:id" component={() => <ProtectedRoute component={PhaseDetail} />} />
+      <Route path="/weeks/:id" component={() => <ProtectedRoute component={WeekDetail} />} />
+      <Route path="/days/:id" component={() => <ProtectedRoute component={DayDetail} />} />
+      <Route component={() => <Redirect to="/dashboard" />} />
+    </Switch>
+  );
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppRouter />
+        <Toaster richColors position="top-right" />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
