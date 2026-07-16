@@ -63,26 +63,15 @@ export default function Login() {
 
       <div className="relative z-10 w-full max-w-sm">
         {/* Logo */}
-        <div className="flex flex-col items-center mb-10 gap-4">
-          <div
-            className="h-28 w-28 rounded-full flex items-center justify-center shadow-lg"
-            style={{ background: "linear-gradient(145deg, #f5f0fc 0%, #ede0f8 100%)", border: "2px solid rgba(155,127,199,0.25)" }}
-          >
-            <img
-              src="/admin/logo-icon.png"
-              alt="El Super Mama"
-              className="h-20 w-20 object-contain"
-              style={{ filter: "invert(40%) sepia(30%) saturate(600%) hue-rotate(240deg)" }}
-            />
-          </div>
-          <div className="text-center">
-            <h1 className="text-3xl font-bold tracking-tight" style={{ color: "#4f3870" }}>
-              El Super Mama
-            </h1>
-            <p className="text-sm mt-1 font-medium tracking-wide uppercase" style={{ color: "#9b7fc7" }}>
-              Admin Portal
-            </p>
-          </div>
+        <div className="flex flex-col items-center mb-10 gap-3">
+          <img
+            src={`${import.meta.env.BASE_URL}super-logo.jpeg`}
+            alt="El Super Mama"
+            className="h-36 w-36 object-cover rounded-full"
+          />
+          <p className="text-sm font-medium tracking-wide uppercase" style={{ color: "#9b7fc7" }}>
+            Admin Portal
+          </p>
         </div>
 
         {/* White card */}

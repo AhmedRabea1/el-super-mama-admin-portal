@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 import { useAdminLogout } from "@/api-client";
-import { EnvBanner } from "./EnvBanner";
 
 const navItems = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -28,8 +27,6 @@ const navItems = [
   { name: "Nutrition Plan", href: "/nutrition-plans", icon: UtensilsCrossed },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
-
-const IS_DEV = import.meta.env.DEV || import.meta.env.VITE_ENV !== "production";
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const { logout } = useAuth();
@@ -56,17 +53,6 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         </h1>
         <div className="flex items-center gap-2 mt-1">
           <p className="text-xs text-muted-foreground">Admin Operations</p>
-          {IS_DEV && (
-            <span
-              className="text-[9px] font-bold px-1.5 py-0.5 rounded tracking-widest uppercase"
-              style={{
-                background: "linear-gradient(90deg, #f59e0b, #f97316)",
-                color: "#fff",
-              }}
-            >
-              DEV
-            </span>
-          )}
         </div>
       </div>
       <nav className="flex-1 px-4 space-y-2">
@@ -104,9 +90,6 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col w-full">
-      {/* Environment banner — only visible in development */}
-      <EnvBanner />
-
       <div className="flex flex-1 w-full">
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col w-64 bg-sidebar border-r border-sidebar-border fixed inset-y-0 z-10 top-0">
@@ -119,17 +102,6 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           <header className="md:hidden flex items-center justify-between p-4 border-b border-border bg-card sticky top-0 z-20">
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-primary">El Super Mama</h1>
-              {IS_DEV && (
-                <span
-                  className="text-[9px] font-bold px-1.5 py-0.5 rounded tracking-widest uppercase"
-                  style={{
-                    background: "linear-gradient(90deg, #f59e0b, #f97316)",
-                    color: "#fff",
-                  }}
-                >
-                  DEV
-                </span>
-              )}
             </div>
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
