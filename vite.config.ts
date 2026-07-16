@@ -7,8 +7,8 @@ const port = Number(process.env.PORT ?? 5173);
 const basePath = process.env.BASE_PATH ?? "/";
 
 // Points the dev server at the Express backend so /api/* requests work
-// without CORS issues. Defaults to the backend's standard local port.
-const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://localhost:8083";
+// without CORS issues. Defaults to the remote API host (paths keep /api/*).
+const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://169.58.14.16";
 
 export default defineConfig({
   base: basePath,

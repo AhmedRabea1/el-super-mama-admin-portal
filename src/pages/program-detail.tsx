@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ChevronLeft, Plus, ChevronRight, Pencil, Trash2, Layers } from "lucide-react";
+import { Plus, ChevronRight, Pencil, Trash2, Layers } from "lucide-react";
 import { toast } from "sonner";
 
 interface PhaseFormData { name: string; description: string; orderIndex: string; }

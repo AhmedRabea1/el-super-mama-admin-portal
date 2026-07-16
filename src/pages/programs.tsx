@@ -16,13 +16,23 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, ChevronRight, Pencil, Trash2, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
 
-const CATEGORIES = ["prenatal", "postpartum", "breastfeeding", "general"];
+const CATEGORIES = ["Fitness", "Nutrition"];
+
+function slugFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9_-]/g, "");
+}
 
 interface ProgramFormData {
   slug: string;
   name: string;
   description: string;
   category: string;
+  priceInEgp: string;
+  priceInUsd: string;
   isHidden: boolean;
 }
 
@@ -31,8 +41,17 @@ const emptyForm = (): ProgramFormData => ({
   name: "",
   description: "",
   category: "",
+  priceInEgp: "",
+  priceInUsd: "",
   isHidden: false,
 });
+
+function toNumberOrNull(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : null;
+}
 
 export default function Programs() {
   const qc = useQueryClient();
@@ -46,9 +65,18 @@ export default function Programs() {
     queryFn: () => programsApi.list(),
   });
 
+  const toApiPayload = (d: ProgramFormData) => ({
+    slug: d.slug || slugFromName(d.name),
+    name: d.name,
+    description: d.description || null,
+    category: d.category || null,
+    priceInEgp: toNumberOrNull(d.priceInEgp),
+    priceInUsd: toNumberOrNull(d.priceInUsd),
+    isHidden: d.isHidden,
+  });
+
   const createMutation = useMutation({
-    mutationFn: (d: ProgramFormData) =>
-      programsApi.create({ ...d, isHidden: d.isHidden }),
+    mutationFn: (d: ProgramFormData) => programsApi.create(toApiPayload(d)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-programs"] });
       toast.success("Program created");
@@ -60,11 +88,12 @@ export default function Programs() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: ProgramFormData }) =>
-      programsApi.update(id, data),
+      programsApi.update(id, toApiPayload(data)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-programs"] });
       toast.success("Program updated");
       setEditing(null);
+      setShowForm(false);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -91,6 +120,8 @@ export default function Programs() {
       name: p.name,
       description: p.description ?? "",
       category: p.category ?? "",
+      priceInEgp: p.priceInEgp != null ? String(p.priceInEgp) : "",
+      priceInUsd: p.priceInUsd != null ? String(p.priceInUsd) : "",
       isHidden: p.isHidden,
     });
     setEditing(p);
@@ -98,8 +129,8 @@ export default function Programs() {
   };
 
   const handleSubmit = () => {
-    if (!form.slug.trim() || !form.name.trim()) {
-      toast.error("Slug and Name are required");
+    if (!form.name.trim()) {
+      toast.error("Name is required");
       return;
     }
     if (editing) {
@@ -153,6 +184,8 @@ export default function Programs() {
                     <span className="font-semibold truncate">{p.name}</span>
                     {p.isHidden && <Badge variant="secondary">Hidden</Badge>}
                     {p.category && <Badge variant="outline" className="capitalize">{p.category}</Badge>}
+                    {p.priceInEgp != null && <Badge variant="secondary">{p.priceInEgp} EGP</Badge>}
+                    {p.priceInUsd != null && <Badge variant="secondary">${p.priceInUsd}</Badge>}
                   </div>
                   <p className="text-sm text-muted-foreground font-mono">{p.slug}</p>
                   {p.description && (
@@ -185,30 +218,21 @@ export default function Programs() {
             <DialogTitle>{editing ? "Edit Program" : "New Program"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Name *</Label>
-                <Input
-                  placeholder="e.g. Pregnancy Journey"
-                  value={form.name}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setForm((f) => ({
-                      ...f,
-                      name,
-                      slug: f.slug || name.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, ""),
-                    }));
-                  }}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Slug *</Label>
-                <Input
-                  placeholder="e.g. pregnancy_journey"
-                  value={form.slug}
-                  onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") }))}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Name *</Label>
+              <Input
+                placeholder="e.g. Pregnancy Journey"
+                value={form.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  setForm((f) => ({
+                    ...f,
+                    name,
+                    // Auto-generate slug on create; keep existing slug when editing
+                    slug: editing ? f.slug : slugFromName(name),
+                  }));
+                }}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Category</Label>
@@ -222,6 +246,30 @@ export default function Programs() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Price (EGP)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="1200"
+                  value={form.priceInEgp}
+                  onChange={(e) => setForm((f) => ({ ...f, priceInEgp: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Price (USD)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="25"
+                  value={form.priceInUsd}
+                  onChange={(e) => setForm((f) => ({ ...f, priceInUsd: e.target.value }))}
+                />
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label>Description</Label>

@@ -15,6 +15,10 @@ import ProgramDetail from "@/pages/program-detail";
 import PhaseDetail from "@/pages/phase-detail";
 import WeekDetail from "@/pages/week-detail";
 import DayDetail from "@/pages/day-detail";
+import Recipes from "@/pages/recipes";
+import RecipeForm from "@/pages/recipe-form";
+import NutritionPlans from "@/pages/nutrition-plans";
+import NutritionPlanForm from "@/pages/nutrition-plan-form";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +56,12 @@ function AppRouter() {
       <Route path="/phases/:id" component={() => <ProtectedRoute component={PhaseDetail} />} />
       <Route path="/weeks/:id" component={() => <ProtectedRoute component={WeekDetail} />} />
       <Route path="/days/:id" component={() => <ProtectedRoute component={DayDetail} />} />
+      <Route path="/recipes/new" component={() => <ProtectedRoute component={RecipeForm} />} />
+      <Route path="/recipes/:id" component={() => <ProtectedRoute component={RecipeForm} />} />
+      <Route path="/recipes" component={() => <ProtectedRoute component={Recipes} />} />
+      <Route path="/nutrition-plans/new" component={() => <ProtectedRoute component={NutritionPlanForm} />} />
+      <Route path="/nutrition-plans/:id" component={() => <ProtectedRoute component={NutritionPlanForm} />} />
+      <Route path="/nutrition-plans" component={() => <ProtectedRoute component={NutritionPlans} />} />
       <Route component={() => <Redirect to="/dashboard" />} />
     </Switch>
   );

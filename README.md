@@ -15,7 +15,7 @@ pnpm install
 pnpm run dev
 ```
 
-Runs on `http://localhost:5173` by default. Requests to `/api/*` are proxied to the backend — by default `http://localhost:8083`, override with `API_PROXY_TARGET`.
+Runs on `http://localhost:5173` by default. Requests to `/api/*` are proxied to the backend — by default `http://169.58.14.16`, override with `API_PROXY_TARGET`.
 
 ## Environment variables (all optional, sensible defaults)
 
@@ -23,7 +23,7 @@ Runs on `http://localhost:5173` by default. Requests to `/api/*` are proxied to 
 |---|---|---|
 | `PORT` | `5173` | Dev/preview server port |
 | `BASE_PATH` | `/` | Base path if served from a subpath (e.g. `/admin/`) |
-| `API_PROXY_TARGET` | `http://localhost:8083` | Where `/api/*` requests are proxied to in dev |
+| `API_PROXY_TARGET` | `http://169.58.14.16` | Where `/api/*` requests are proxied to in dev |
 
 ## Scripts
 

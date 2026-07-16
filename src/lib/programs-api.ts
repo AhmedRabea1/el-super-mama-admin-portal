@@ -1,3 +1,5 @@
+import type { Plan } from "./plans-api";
+
 const BASE = "/api";
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -18,6 +20,8 @@ export interface Program {
   name: string;
   description?: string | null;
   category?: string | null;
+  priceInEgp?: number | null;
+  priceInUsd?: number | null;
   isHidden: boolean;
   createdAt: string;
   updatedAt: string;
@@ -86,7 +90,15 @@ export interface ProgramDetail extends Program {
 
 export interface PhaseDetail extends Phase {
   weeks: Week[];
+  plans?: Plan[];
 }
+
+export type PhaseInput = {
+  name: string;
+  description?: string;
+  orderIndex?: number;
+  planIds?: number[];
+};
 
 export interface WeekDetail extends Week {
   days: WorkoutDay[];
@@ -110,13 +122,108 @@ export const programsApi = {
 
 // Phases
 export const phasesApi = {
-  create: (programId: number, data: { name: string; description?: string; orderIndex?: number }) =>
+  create: (programId: number, data: PhaseInput) =>
     apiFetch<Phase>(`/admin/programs/${programId}/phases`, { method: "POST", body: JSON.stringify(data) }),
   get: (id: number) => apiFetch<PhaseDetail>(`/admin/phases/${id}`),
-  update: (id: number, data: Partial<{ name: string; description: string; orderIndex: number }>) =>
+  update: (id: number, data: PhaseInput) =>
     apiFetch<Phase>(`/admin/phases/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   delete: (id: number) =>
     apiFetch<{ message: string }>(`/admin/phases/${id}`, { method: "DELETE" }),
+};
+
+export interface DailyTarget {
+  id: number;
+  phaseId: number;
+  dailyCalories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fibers: number;
+  /** Stored in ml on the API */
+  waterTarget: number;
+  supplements: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type DailyTargetInput = {
+  dailyCalories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fibers: number;
+  waterTarget: number;
+  supplements: string[];
+};
+
+export const dailyTargetsApi = {
+  getByPhase: async (phaseId: number): Promise<DailyTarget | null> => {
+    const res = await fetch(`${BASE}/admin/phases/${phaseId}/daily-targets`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as any)?.error ?? (body as any)?.message ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<DailyTarget>;
+  },
+  get: (id: number) => apiFetch<DailyTarget>(`/admin/daily-targets/${id}`),
+  create: (phaseId: number, data: DailyTargetInput) =>
+    apiFetch<DailyTarget>(`/admin/phases/${phaseId}/daily-targets`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<DailyTargetInput>) =>
+    apiFetch<DailyTarget>(`/admin/daily-targets/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    apiFetch<{ message: string }>(`/admin/daily-targets/${id}`, { method: "DELETE" }),
+};
+
+export interface FoodTips {
+  id: number;
+  phaseId: number;
+  foodsToFocus: string[];
+  foodsToLimit: string[];
+  monthlyTips: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type FoodTipsInput = {
+  foodsToFocus: string[];
+  foodsToLimit: string[];
+  monthlyTips: string[];
+};
+
+export const foodTipsApi = {
+  getByPhase: async (phaseId: number): Promise<FoodTips | null> => {
+    const res = await fetch(`${BASE}/admin/phases/${phaseId}/food-tips`, {
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as any)?.error ?? (body as any)?.message ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<FoodTips>;
+  },
+  get: (id: number) => apiFetch<FoodTips>(`/admin/food-tips/${id}`),
+  create: (phaseId: number, data: FoodTipsInput) =>
+    apiFetch<FoodTips>(`/admin/phases/${phaseId}/food-tips`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  update: (id: number, data: Partial<FoodTipsInput>) =>
+    apiFetch<FoodTips>(`/admin/food-tips/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  delete: (id: number) =>
+    apiFetch<{ message: string }>(`/admin/food-tips/${id}`, { method: "DELETE" }),
 };
 
 // Weeks
