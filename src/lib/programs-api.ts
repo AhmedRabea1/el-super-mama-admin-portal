@@ -22,6 +22,7 @@ export interface Program {
   category?: string | null;
   priceInEgp?: number | null;
   priceInUsd?: number | null;
+  whatsIncluded?: string[];
   isHidden: boolean;
   createdAt: string;
   updatedAt: string;

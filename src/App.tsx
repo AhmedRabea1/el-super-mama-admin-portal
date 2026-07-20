@@ -19,6 +19,8 @@ import Recipes from "@/pages/recipes";
 import RecipeForm from "@/pages/recipe-form";
 import NutritionPlans from "@/pages/nutrition-plans";
 import NutritionPlanForm from "@/pages/nutrition-plan-form";
+import Journeys from "@/pages/journeys";
+import JourneyForm from "@/pages/journey-form";
 
 const queryClient = new QueryClient();
 
@@ -53,6 +55,9 @@ function AppRouter() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/programs" component={() => <ProtectedRoute component={Programs} />} />
       <Route path="/programs/:id" component={() => <ProtectedRoute component={ProgramDetail} />} />
+      <Route path="/journeys/new" component={() => <ProtectedRoute component={JourneyForm} />} />
+      <Route path="/journeys/:id" component={() => <ProtectedRoute component={JourneyForm} />} />
+      <Route path="/journeys" component={() => <ProtectedRoute component={Journeys} />} />
       <Route path="/phases/:id" component={() => <ProtectedRoute component={PhaseDetail} />} />
       <Route path="/weeks/:id" component={() => <ProtectedRoute component={WeekDetail} />} />
       <Route path="/days/:id" component={() => <ProtectedRoute component={DayDetail} />} />

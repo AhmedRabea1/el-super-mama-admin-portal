@@ -11,6 +11,7 @@ import {
   Dumbbell,
   BookOpen,
   UtensilsCrossed,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -23,6 +24,7 @@ const navItems = [
   { name: "Subscriptions", href: "/subscriptions", icon: Activity },
   { name: "Transactions", href: "/transactions", icon: CreditCard },
   { name: "Programs", href: "/programs", icon: Dumbbell },
+  { name: "Journeys", href: "/journeys", icon: Map },
   { name: "Recipe Library", href: "/recipes", icon: BookOpen },
   { name: "Nutrition Plan", href: "/nutrition-plans", icon: UtensilsCrossed },
   { name: "Settings", href: "/settings", icon: Settings },

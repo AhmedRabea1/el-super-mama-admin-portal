@@ -16,7 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, ChevronRight, Pencil, Trash2, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
 
-const CATEGORIES = ["Fitness", "Nutrition"];
+const CATEGORIES = ["Fitness", "Nutrition", "Postpartum", "Prenatal"];
 
 function slugFromName(name: string): string {
   return name
@@ -33,6 +33,7 @@ interface ProgramFormData {
   category: string;
   priceInEgp: string;
   priceInUsd: string;
+  whatsIncluded: string;
   isHidden: boolean;
 }
 
@@ -43,6 +44,7 @@ const emptyForm = (): ProgramFormData => ({
   category: "",
   priceInEgp: "",
   priceInUsd: "",
+  whatsIncluded: "",
   isHidden: false,
 });
 
@@ -51,6 +53,13 @@ function toNumberOrNull(value: string): number | null {
   if (!trimmed) return null;
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : null;
+}
+
+function linesToArray(text: string): string[] {
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 }
 
 export default function Programs() {
@@ -72,6 +81,7 @@ export default function Programs() {
     category: d.category || null,
     priceInEgp: toNumberOrNull(d.priceInEgp),
     priceInUsd: toNumberOrNull(d.priceInUsd),
+    whatsIncluded: linesToArray(d.whatsIncluded),
     isHidden: d.isHidden,
   });
 
@@ -122,6 +132,7 @@ export default function Programs() {
       category: p.category ?? "",
       priceInEgp: p.priceInEgp != null ? String(p.priceInEgp) : "",
       priceInUsd: p.priceInUsd != null ? String(p.priceInUsd) : "",
+      whatsIncluded: (p.whatsIncluded ?? []).join("\n"),
       isHidden: p.isHidden,
     });
     setEditing(p);
@@ -213,7 +224,7 @@ export default function Programs() {
 
       {/* Create / Edit Dialog */}
       <Dialog open={showForm} onOpenChange={(o) => { if (!o) { setShowForm(false); setEditing(null); } }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit Program" : "New Program"}</DialogTitle>
           </DialogHeader>
@@ -278,6 +289,18 @@ export default function Programs() {
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>
+                What&apos;s included{" "}
+                <span className="text-muted-foreground font-normal">(one per line)</span>
+              </Label>
+              <Textarea
+                placeholder={"Weekly workouts\nNutrition guidance\nCommunity access"}
+                rows={4}
+                value={form.whatsIncluded}
+                onChange={(e) => setForm((f) => ({ ...f, whatsIncluded: e.target.value }))}
               />
             </div>
             <div className="flex items-center gap-3">
