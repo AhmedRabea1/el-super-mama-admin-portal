@@ -16,7 +16,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, ChevronRight, Pencil, Trash2, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
 
-const CATEGORIES = ["Fitness", "Nutrition", "Postpartum", "Prenatal"];
+const CATEGORIES = ["Fitness", "Nutrition"];
+const SUB_CATEGORIES = ["Postpartum", "Prenatal", "General"];
 
 function slugFromName(name: string): string {
   return name
@@ -31,6 +32,7 @@ interface ProgramFormData {
   name: string;
   description: string;
   category: string;
+  subCategory: string;
   priceInEgp: string;
   priceInUsd: string;
   whatsIncluded: string;
@@ -42,6 +44,7 @@ const emptyForm = (): ProgramFormData => ({
   name: "",
   description: "",
   category: "",
+  subCategory: "",
   priceInEgp: "",
   priceInUsd: "",
   whatsIncluded: "",
@@ -78,7 +81,8 @@ export default function Programs() {
     slug: d.slug || slugFromName(d.name),
     name: d.name,
     description: d.description || null,
-    category: d.category || null,
+    category: d.category,
+    subCategory: d.subCategory || null,
     priceInEgp: toNumberOrNull(d.priceInEgp),
     priceInUsd: toNumberOrNull(d.priceInUsd),
     whatsIncluded: linesToArray(d.whatsIncluded),
@@ -130,6 +134,7 @@ export default function Programs() {
       name: p.name,
       description: p.description ?? "",
       category: p.category ?? "",
+      subCategory: p.subCategory ?? "",
       priceInEgp: p.priceInEgp != null ? String(p.priceInEgp) : "",
       priceInUsd: p.priceInUsd != null ? String(p.priceInUsd) : "",
       whatsIncluded: (p.whatsIncluded ?? []).join("\n"),
@@ -142,6 +147,14 @@ export default function Programs() {
   const handleSubmit = () => {
     if (!form.name.trim()) {
       toast.error("Name is required");
+      return;
+    }
+    if (!form.category) {
+      toast.error("Category is required");
+      return;
+    }
+    if (!form.subCategory) {
+      toast.error("Sub category is required");
       return;
     }
     if (editing) {
@@ -195,6 +208,7 @@ export default function Programs() {
                     <span className="font-semibold truncate">{p.name}</span>
                     {p.isHidden && <Badge variant="secondary">Hidden</Badge>}
                     {p.category && <Badge variant="outline" className="capitalize">{p.category}</Badge>}
+                    {p.subCategory && <Badge variant="secondary" className="capitalize">{p.subCategory}</Badge>}
                     {p.priceInEgp != null && <Badge variant="secondary">{p.priceInEgp} EGP</Badge>}
                     {p.priceInUsd != null && <Badge variant="secondary">${p.priceInUsd}</Badge>}
                   </div>
@@ -246,14 +260,30 @@ export default function Programs() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Category</Label>
+              <Label>Category *</Label>
               <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
                   {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Sub category *</Label>
+              <Select
+                value={form.subCategory || undefined}
+                onValueChange={(v) => setForm((f) => ({ ...f, subCategory: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select sub category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {SUB_CATEGORIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -20,6 +20,7 @@ export interface Program {
   name: string;
   description?: string | null;
   category?: string | null;
+  subCategory?: string | null;
   priceInEgp?: number | null;
   priceInUsd?: number | null;
   whatsIncluded?: string[];
