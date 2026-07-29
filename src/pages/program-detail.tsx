@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { programsApi, phasesApi, type Phase } from "@/lib/programs-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Plus, ChevronRight, Pencil, Trash2, Layers } from "lucide-react";
+import { Plus, ChevronRight, Pencil, Trash2, Layers, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 interface PhaseFormData { name: string; description: string; orderIndex: string; }
@@ -21,11 +21,13 @@ export default function ProgramDetail() {
   const { id } = useParams<{ id: string }>();
   const programId = Number(id);
   const qc = useQueryClient();
+  const [, navigate] = useLocation();
 
   const [showPhaseForm, setShowPhaseForm] = useState(false);
   const [editingPhase, setEditingPhase] = useState<Phase | null>(null);
   const [phaseForm, setPhaseForm] = useState<PhaseFormData>(emptyPhaseForm());
   const [deletePhaseId, setDeletePhaseId] = useState<number | null>(null);
+  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-program", programId],
@@ -63,6 +65,16 @@ export default function ProgramDetail() {
       qc.invalidateQueries({ queryKey: ["admin-program", programId] });
       toast.success("Phase deleted");
       setDeletePhaseId(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const duplicateProgramMutation = useMutation({
+    mutationFn: () => programsApi.duplicate(programId),
+    onSuccess: (newProgram) => {
+      qc.invalidateQueries({ queryKey: ["admin-programs"] });
+      toast.success(`Duplicated as “${newProgram.name}”`);
+      navigate("/programs");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -109,11 +121,21 @@ export default function ProgramDetail() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/programs"><span className="hover:text-foreground cursor-pointer">Programs</span></Link>
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-foreground font-medium">{data.name}</span>
+      {/* Breadcrumb + Duplicate Program */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/programs"><span className="hover:text-foreground cursor-pointer">Programs</span></Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-foreground font-medium">{data.name}</span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowDuplicateConfirm(true)}
+          disabled={duplicateProgramMutation.isPending}
+        >
+          <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate Program
+        </Button>
       </div>
 
       {/* Program Info */}
@@ -246,6 +268,29 @@ export default function ProgramDetail() {
               onClick={() => deletePhaseId !== null && deletePhaseMutation.mutate(deletePhaseId)}
             >
               Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Duplicate Program Confirm */}
+      <AlertDialog open={showDuplicateConfirm} onOpenChange={setShowDuplicateConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Duplicate this program?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A full copy of <strong>{data.name}</strong> will be created, including all phases, weeks, days, and content. You&apos;ll return to the programs list.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowDuplicateConfirm(false);
+                duplicateProgramMutation.mutate();
+              }}
+            >
+              Duplicate Program
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

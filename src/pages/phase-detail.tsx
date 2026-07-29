@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import {
   programsApi,
   phasesApi,
@@ -25,7 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { ChevronRight, Plus, Pencil, Trash2, Calendar, UtensilsCrossed } from "lucide-react";
+import { ChevronRight, Plus, Pencil, Trash2, Calendar, UtensilsCrossed, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 interface WeekFormData { weekNumber: string; title: string; description: string; }
@@ -128,11 +128,13 @@ export default function PhaseDetail() {
   const { id } = useParams<{ id: string }>();
   const phaseId = Number(id);
   const qc = useQueryClient();
+  const [, navigate] = useLocation();
 
   const [showWeekForm, setShowWeekForm] = useState(false);
   const [editingWeek, setEditingWeek] = useState<Week | null>(null);
   const [weekForm, setWeekForm] = useState<WeekFormData>(emptyWeekForm());
   const [deleteWeekId, setDeleteWeekId] = useState<number | null>(null);
+  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 
   const [targetForm, setTargetForm] = useState<DailyTargetFormData>(emptyDailyTargetForm());
   const [targetId, setTargetId] = useState<number | null>(null);
@@ -281,6 +283,16 @@ export default function PhaseDetail() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const duplicatePhaseMutation = useMutation({
+    mutationFn: () => phasesApi.duplicate(phaseId),
+    onSuccess: (newPhase) => {
+      qc.invalidateQueries({ queryKey: ["admin-program", newPhase.programId] });
+      toast.success(`Duplicated as “${newPhase.name}”`);
+      navigate(`/programs/${newPhase.programId}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const openCreateWeek = () => {
     setEditingWeek(null);
     setWeekForm({ ...emptyWeekForm(), weekNumber: String((data?.weeks?.length ?? 0) + 1) });
@@ -343,12 +355,22 @@ export default function PhaseDetail() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
-        <Link href="/programs"><span className="hover:text-foreground cursor-pointer">Programs</span></Link>
-        <ChevronRight className="h-3 w-3" />
-        <Link href={`/programs/${data.programId}`}><span className="hover:text-foreground cursor-pointer">Program</span></Link>
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-foreground font-medium">{data.name}</span>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+          <Link href="/programs"><span className="hover:text-foreground cursor-pointer">Programs</span></Link>
+          <ChevronRight className="h-3 w-3" />
+          <Link href={`/programs/${data.programId}`}><span className="hover:text-foreground cursor-pointer">Program</span></Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-foreground font-medium">{data.name}</span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowDuplicateConfirm(true)}
+          disabled={duplicatePhaseMutation.isPending}
+        >
+          <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate Phase
+        </Button>
       </div>
 
       <Card>
@@ -665,6 +687,28 @@ export default function PhaseDetail() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deleteWeekId !== null && deleteWeekMutation.mutate(deleteWeekId)}
             >Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showDuplicateConfirm} onOpenChange={setShowDuplicateConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Duplicate this phase?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A full copy of <strong>{data.name}</strong> will be created in the same program, including all weeks, days, and content. You&apos;ll return to the program&apos;s phase list.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowDuplicateConfirm(false);
+                duplicatePhaseMutation.mutate();
+              }}
+            >
+              Duplicate Phase
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

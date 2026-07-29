@@ -1,16 +1,46 @@
-import { useGetAdminUser, getGetAdminUserQueryKey, useUpdateAdminUser, useDeleteAdminUser } from "@/api-client";
+import {
+  useGetAdminUser,
+  getGetAdminUserQueryKey,
+  useUpdateAdminUser,
+  useDeleteAdminUser,
+  type AppUserDetail,
+} from "@/api-client";
 import { useParams, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, User, Phone, Mail, Calendar, Activity, Save, Trash2, CreditCard } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  Baby,
+  BookOpen,
+  Calendar,
+  CalendarDays,
+  Dumbbell,
+  Flame,
+  HeartPulse,
+  Mail,
+  MapPin,
+  Phone,
+  Ruler,
+  Save,
+  ShieldCheck,
+  Target,
+  Trash2,
+  Weight,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import {
+  formatProfileChoice,
+  formatProfileMetric,
+  formatProgramDay,
+} from "@/lib/profile-formatters";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,15 +54,35 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 
+type UserProfileData = AppUserDetail & {
+  status?: string | null;
+  weeksPregnant?: number | null;
+  pregnancyAnchorDate?: string | null;
+  monthsPostpartum?: number | null;
+  isBreastfeeding?: boolean | null;
+  exerciseHistory?: string | null;
+  activityLevel?: string | null;
+  medicalClearance?: string | null;
+  fitnessLevel?: string | null;
+  trainingLocation?: string | null;
+  weight?: number | null;
+  height?: number | null;
+  goal?: string | null;
+  targetCalories?: number | null;
+  programName?: string | null;
+  currentDay?: number | null;
+};
+
 export default function UserDetail() {
   const params = useParams();
   const id = parseInt(params.id || "0", 10);
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   
-  const { data: user, isLoading } = useGetAdminUser(id, {
+  const { data: userData, isLoading } = useGetAdminUser(id, {
     query: { enabled: !!id, queryKey: getGetAdminUserQueryKey(id) }
   });
+  const user = userData as UserProfileData | undefined;
 
   const updateMutation = useUpdateAdminUser();
   const deleteMutation = useDeleteAdminUser();
@@ -230,6 +280,183 @@ export default function UserDetail() {
 
         {/* Right Column: Subs and Tx */}
         <div className="lg:col-span-2 space-y-6">
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-background to-rose-500/5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                    <HeartPulse className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">Health & Fitness Profile</CardTitle>
+                    <CardDescription className="mt-1">
+                      Personalization details used to shape this user&apos;s program.
+                    </CardDescription>
+                  </div>
+                </div>
+                {user.status && (
+                  <Badge className="shrink-0 capitalize">
+                    {formatProfileChoice(user.status)}
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-7 pt-6">
+              {(user.programName || user.programId || user.stage || user.currentDay != null) && (
+                <div className="overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
+                  <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                        <BookOpen className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                          Current program
+                        </p>
+                        <p className="mt-1 text-lg font-bold">
+                          {user.programName || "Program name not provided"}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {user.stage && (
+                            <Badge variant="secondary">
+                              {formatProfileChoice(user.stage)}
+                            </Badge>
+                          )}
+                          {user.programId && (
+                            <span className="text-xs text-muted-foreground">
+                              Program #{user.programId}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex min-w-36 items-center gap-3 rounded-xl border bg-background/90 px-4 py-3 shadow-sm">
+                      <CalendarDays className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="text-xs text-muted-foreground">Current program day</p>
+                        <p className="text-lg font-bold">{formatProgramDay(user.currentDay)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {user.status === "pregnant" && (
+                <div className="flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+                      <Baby className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                        Pregnancy journey
+                      </p>
+                      <p className="mt-0.5 text-lg font-semibold">
+                        {user.weeksPregnant != null
+                          ? `${user.weeksPregnant} weeks pregnant`
+                          : "Pregnancy week not provided"}
+                      </p>
+                    </div>
+                  </div>
+                  {user.pregnancyAnchorDate && (
+                    <div className="rounded-lg bg-background/80 px-3 py-2 text-sm shadow-sm">
+                      <span className="text-muted-foreground">Tracking since </span>
+                      <span className="font-medium">
+                        {format(new Date(user.pregnancyAnchorDate), "MMM d, yyyy")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <section>
+                <div className="mb-3 flex items-center gap-2">
+                  <Baby className="h-4 w-4 text-primary" />
+                  <h3 className="text-sm font-semibold">Journey details</h3>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {[
+                    { label: "Status", value: formatProfileChoice(user.status) },
+                    {
+                      label: "Weeks pregnant",
+                      value: user.weeksPregnant != null ? `${user.weeksPregnant} weeks` : "Not provided",
+                    },
+                    {
+                      label: "Pregnancy anchor",
+                      value: user.pregnancyAnchorDate
+                        ? format(new Date(user.pregnancyAnchorDate), "MMM d, yyyy")
+                        : "Not provided",
+                    },
+                    {
+                      label: "Months postpartum",
+                      value: user.monthsPostpartum != null
+                        ? `${user.monthsPostpartum} months`
+                        : "Not provided",
+                    },
+                    {
+                      label: "Breastfeeding",
+                      value: user.isBreastfeeding == null
+                        ? "Not provided"
+                        : user.isBreastfeeding ? "Yes" : "No",
+                    },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-lg border bg-muted/25 px-3.5 py-3">
+                      <p className="text-xs text-muted-foreground">{item.label}</p>
+                      <p className="mt-1 text-sm font-semibold">{item.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="border-t pt-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <Dumbbell className="h-4 w-4 text-primary" />
+                  <h3 className="text-sm font-semibold">Fitness & readiness</h3>
+                </div>
+                <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  {[
+                    { icon: Activity, label: "Exercise history", value: formatProfileChoice(user.exerciseHistory) },
+                    { icon: Flame, label: "Activity level", value: formatProfileChoice(user.activityLevel) },
+                    { icon: ShieldCheck, label: "Medical clearance", value: formatProfileChoice(user.medicalClearance) },
+                    { icon: Dumbbell, label: "Fitness level", value: formatProfileChoice(user.fitnessLevel) },
+                    { icon: MapPin, label: "Training location", value: formatProfileChoice(user.trainingLocation) },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center gap-3">
+                      <div className="rounded-lg bg-muted p-2 text-muted-foreground">
+                        <item.icon className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">{item.label}</p>
+                        <p className="text-sm font-semibold">{item.value}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="border-t pt-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <Target className="h-4 w-4 text-primary" />
+                  <h3 className="text-sm font-semibold">Body & goals</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {[
+                    { icon: Weight, label: "Weight", value: formatProfileMetric(user.weight, "kg") },
+                    { icon: Ruler, label: "Height", value: formatProfileMetric(user.height, "cm") },
+                    { icon: Target, label: "Goal", value: formatProfileChoice(user.goal) },
+                    { icon: Flame, label: "Daily target", value: formatProfileMetric(user.targetCalories, "kcal/day") },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl border p-3">
+                      <item.icon className="mb-3 h-4 w-4 text-primary" />
+                      <p className="text-xs text-muted-foreground">{item.label}</p>
+                      <p className="mt-1 text-sm font-semibold">{item.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Subscriptions</CardTitle>

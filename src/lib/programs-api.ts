@@ -120,6 +120,8 @@ export const programsApi = {
     apiFetch<Program>(`/admin/programs/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   delete: (id: number) =>
     apiFetch<{ message: string }>(`/admin/programs/${id}`, { method: "DELETE" }),
+  duplicate: (id: number) =>
+    apiFetch<Program>(`/admin/programs/${id}/duplicate`, { method: "POST" }),
 };
 
 // Phases
@@ -131,6 +133,8 @@ export const phasesApi = {
     apiFetch<Phase>(`/admin/phases/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   delete: (id: number) =>
     apiFetch<{ message: string }>(`/admin/phases/${id}`, { method: "DELETE" }),
+  duplicate: (id: number) =>
+    apiFetch<Phase>(`/admin/phases/${id}/duplicate`, { method: "POST" }),
 };
 
 export interface DailyTarget {
