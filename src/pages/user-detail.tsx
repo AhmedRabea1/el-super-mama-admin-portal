@@ -70,6 +70,7 @@ type UserProfileData = AppUserDetail & {
   goal?: string | null;
   targetCalories?: number | null;
   programName?: string | null;
+  phaseName?: string | null;
   currentDay?: number | null;
 };
 
@@ -302,7 +303,7 @@ export default function UserDetail() {
               </div>
             </CardHeader>
             <CardContent className="space-y-7 pt-6">
-              {(user.programName || user.programId || user.stage || user.currentDay != null) && (
+              {(user.programName || user.phaseName || user.programId || user.stage || user.currentDay != null) && (
                 <div className="overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
                   <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
@@ -316,6 +317,11 @@ export default function UserDetail() {
                         <p className="mt-1 text-lg font-bold">
                           {user.programName || "Program name not provided"}
                         </p>
+                        {user.phaseName && (
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            {user.phaseName}
+                          </p>
+                        )}
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {user.stage && (
                             <Badge variant="secondary">

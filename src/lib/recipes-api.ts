@@ -22,6 +22,7 @@ export interface Recipe {
   calories?: number | null;
   protein?: number | null;
   carbs?: number | null;
+  fats?: number | null;
   ingredients: string[];
   steps: string[];
   foodSwaps: string[];

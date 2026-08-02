@@ -20,6 +20,7 @@ interface RecipeFormData {
   calories: string;
   protein: string;
   carbs: string;
+  fats: string;
   ingredients: string;
   steps: string;
   foodSwaps: string;
@@ -35,6 +36,7 @@ const emptyForm = (): RecipeFormData => ({
   calories: "",
   protein: "",
   carbs: "",
+  fats: "",
   ingredients: "",
   steps: "",
   foodSwaps: "",
@@ -69,6 +71,7 @@ function formToInput(form: RecipeFormData): RecipeInput {
     calories: toNumberOrNull(form.calories),
     protein: toNumberOrNull(form.protein),
     carbs: toNumberOrNull(form.carbs),
+    fats: toNumberOrNull(form.fats),
     ingredients: linesToArray(form.ingredients),
     steps: linesToArray(form.steps),
     foodSwaps: linesToArray(form.foodSwaps),
@@ -86,6 +89,7 @@ function recipeToForm(r: Recipe): RecipeFormData {
     calories: r.calories != null ? String(r.calories) : "",
     protein: r.protein != null ? String(r.protein) : "",
     carbs: r.carbs != null ? String(r.carbs) : "",
+    fats: r.fats != null ? String(r.fats) : "",
     ingredients: arrayToLines(r.ingredients),
     steps: arrayToLines(r.steps),
     foodSwaps: arrayToLines(r.foodSwaps),
@@ -248,7 +252,7 @@ export default function RecipeForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label>Protein (g)</Label>
               <Input
@@ -265,6 +269,15 @@ export default function RecipeForm() {
                 placeholder="6"
                 value={form.carbs}
                 onChange={(e) => setForm((f) => ({ ...f, carbs: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Fats (g)</Label>
+              <Input
+                type="number"
+                placeholder="12"
+                value={form.fats}
+                onChange={(e) => setForm((f) => ({ ...f, fats: e.target.value }))}
               />
             </div>
           </div>

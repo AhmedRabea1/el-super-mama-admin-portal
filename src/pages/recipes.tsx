@@ -110,6 +110,7 @@ export default function Recipes() {
                       {r.calories != null && <Badge variant="secondary">{r.calories} cal</Badge>}
                       {r.protein != null && <Badge variant="secondary">{r.protein}g protein</Badge>}
                       {r.carbs != null && <Badge variant="secondary">{r.carbs}g carbs</Badge>}
+                      {r.fats != null && <Badge variant="secondary">{r.fats}g fats</Badge>}
                     </div>
                     {r.description && (
                       <p className="text-sm text-muted-foreground truncate mt-0.5">{r.description}</p>
