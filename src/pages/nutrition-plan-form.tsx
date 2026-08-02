@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useLocation } from "wouter";
 import { plansApi, type Plan, type PlanInput } from "@/lib/plans-api";
 import { recipesApi } from "@/lib/recipes-api";
+import { RecipeCreateDrawer } from "@/components/recipes/RecipeCreateDrawer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export default function NutritionPlanForm() {
 
   const [form, setForm] = useState<PlanFormData>(emptyForm());
   const [showErrors, setShowErrors] = useState(false);
+  const [createRecipeMealIndex, setCreateRecipeMealIndex] = useState<number | null>(null);
 
   const { data: plan, isLoading: planLoading } = useQuery({
     queryKey: ["admin-plan", planId],
@@ -241,9 +243,18 @@ export default function NutritionPlanForm() {
                       </Select>
                     </div>
                     <div className="space-y-1.5 min-w-0">
-                      <Label className={`text-xs ${recipeMissing ? "text-destructive" : "text-muted-foreground"}`}>
-                        Recipe *
-                      </Label>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className={`text-xs ${recipeMissing ? "text-destructive" : "text-muted-foreground"}`}>
+                          Recipe *
+                        </Label>
+                        <button
+                          type="button"
+                          className="text-xs font-medium text-primary hover:underline"
+                          onClick={() => setCreateRecipeMealIndex(index)}
+                        >
+                          Create recipe
+                        </button>
+                      </div>
                       <Select
                         value={meal.recipeId || undefined}
                         onValueChange={(v) => updateMeal(index, { recipeId: v })}
@@ -295,6 +306,18 @@ export default function NutritionPlanForm() {
           </div>
         </CardContent>
       </Card>
+
+      <RecipeCreateDrawer
+        open={createRecipeMealIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setCreateRecipeMealIndex(null);
+        }}
+        onCreated={(recipe) => {
+          if (createRecipeMealIndex !== null) {
+            updateMeal(createRecipeMealIndex, { recipeId: String(recipe.id) });
+          }
+        }}
+      />
     </div>
   );
 }
