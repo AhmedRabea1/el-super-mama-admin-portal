@@ -1,4 +1,5 @@
 import type { Recipe, RecipeInput } from "@/lib/recipes-api";
+import { uploadsApi } from "@/lib/uploads-api";
 
 export interface RecipeFormData {
   name: string;
@@ -50,11 +51,27 @@ function toNumberOrNull(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function recipeFormToInput(form: RecipeFormData): RecipeInput {
+export async function resolveRecipeImageUrl(
+  imageFile: File | null,
+  existingImageUrl: string,
+): Promise<string | null> {
+  if (imageFile) {
+    const uploaded = await uploadsApi.uploadImage(imageFile);
+    return uploaded.url;
+  }
+  return existingImageUrl.trim() || null;
+}
+
+export function recipeFormToInput(
+  form: RecipeFormData,
+  imageUrlOverride?: string | null,
+): RecipeInput {
   return {
     name: form.name.trim(),
     description: form.description.trim() || null,
-    imageUrl: form.imageUrl.trim() || null,
+    imageUrl: imageUrlOverride !== undefined
+      ? imageUrlOverride
+      : (form.imageUrl.trim() || null),
     videoUrl: form.videoUrl.trim() || null,
     servingSize: form.servingSize.trim() || null,
     calories: toNumberOrNull(form.calories),

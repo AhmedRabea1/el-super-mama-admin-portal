@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronLeft, Plus, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ChevronLeft, Copy, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
@@ -65,6 +66,7 @@ export default function NutritionPlanForm() {
   const [form, setForm] = useState<PlanFormData>(emptyForm());
   const [showErrors, setShowErrors] = useState(false);
   const [createRecipeMealIndex, setCreateRecipeMealIndex] = useState<number | null>(null);
+  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 
   const { data: plan, isLoading: planLoading } = useQuery({
     queryKey: ["admin-plan", planId],
@@ -99,6 +101,16 @@ export default function NutritionPlanForm() {
       qc.invalidateQueries({ queryKey: ["admin-plans"] });
       qc.invalidateQueries({ queryKey: ["admin-plan", planId] });
       toast.success("Plan updated");
+      setLocation("/nutrition-plans");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: () => plansApi.duplicate(planId!),
+    onSuccess: (newPlan) => {
+      qc.invalidateQueries({ queryKey: ["admin-plans"] });
+      toast.success(`Duplicated as “${newPlan.name}”`);
       setLocation("/nutrition-plans");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -189,6 +201,16 @@ export default function NutritionPlanForm() {
             {isNew ? "Create a daily meal plan from your recipes." : "Update this plan’s name and meals."}
           </p>
         </div>
+        {!isNew && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowDuplicateConfirm(true)}
+            disabled={duplicateMutation.isPending}
+          >
+            <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate Plan
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -318,6 +340,30 @@ export default function NutritionPlanForm() {
           }
         }}
       />
+
+      {!isNew && plan && (
+        <AlertDialog open={showDuplicateConfirm} onOpenChange={setShowDuplicateConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Duplicate this plan?</AlertDialogTitle>
+              <AlertDialogDescription>
+                A full copy of <strong>{plan.name}</strong> will be created, including all meals. You&apos;ll return to the plans list.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setShowDuplicateConfirm(false);
+                  duplicateMutation.mutate();
+                }}
+              >
+                Duplicate Plan
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

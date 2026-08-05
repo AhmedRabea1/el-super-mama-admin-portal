@@ -6,6 +6,7 @@ import {
   emptyRecipeForm,
   recipeFormToInput,
   recipeToForm,
+  resolveRecipeImageUrl,
   type RecipeFormData,
 } from "@/lib/recipe-form";
 import { RecipeFormFields } from "@/components/recipes/RecipeFormFields";
@@ -22,6 +23,7 @@ export default function RecipeForm() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const [form, setForm] = useState<RecipeFormData>(emptyRecipeForm());
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
   const { data: recipe, isLoading } = useQuery({
     queryKey: ["admin-recipe", recipeId],
@@ -30,7 +32,10 @@ export default function RecipeForm() {
   });
 
   useEffect(() => {
-    if (recipe) setForm(recipeToForm(recipe));
+    if (recipe) {
+      setForm(recipeToForm(recipe));
+      setImageFile(null);
+    }
   }, [recipe]);
 
   const createMutation = useMutation({
@@ -54,20 +59,31 @@ export default function RecipeForm() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const handleSubmit = () => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleSubmit = async () => {
     if (!form.name.trim()) {
       toast.error("Name is required");
       return;
     }
-    const payload = recipeFormToInput(form);
-    if (isNew) {
-      createMutation.mutate(payload);
-    } else {
-      updateMutation.mutate(payload);
+
+    try {
+      setIsUploading(true);
+      const imageUrl = await resolveRecipeImageUrl(imageFile, form.imageUrl);
+      const payload = recipeFormToInput(form, imageUrl);
+      if (isNew) {
+        createMutation.mutate(payload);
+      } else {
+        updateMutation.mutate(payload);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to upload image");
+    } finally {
+      setIsUploading(false);
     }
   };
 
-  const saving = createMutation.isPending || updateMutation.isPending;
+  const saving = isUploading || createMutation.isPending || updateMutation.isPending;
 
   if (!isNew && isLoading) {
     return (
@@ -115,6 +131,8 @@ export default function RecipeForm() {
           <RecipeFormFields
             form={form}
             onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            imageFile={imageFile}
+            onImageFileChange={setImageFile}
           />
 
           <div className="flex justify-end gap-2 pt-2 border-t">
@@ -122,7 +140,11 @@ export default function RecipeForm() {
               <Button variant="outline">Cancel</Button>
             </Link>
             <Button onClick={handleSubmit} disabled={saving}>
-              {isNew ? "Create Recipe" : "Save Changes"}
+              {isUploading
+                ? "Uploading image..."
+                : isNew
+                  ? "Create Recipe"
+                  : "Save Changes"}
             </Button>
           </div>
         </CardContent>

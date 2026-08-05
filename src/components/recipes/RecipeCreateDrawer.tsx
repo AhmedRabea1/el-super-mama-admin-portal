@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { recipesApi, type Recipe } from "@/lib/recipes-api";
+import { recipesApi, type Recipe, type RecipeInput } from "@/lib/recipes-api";
 import {
   emptyRecipeForm,
   recipeFormToInput,
+  resolveRecipeImageUrl,
   type RecipeFormData,
 } from "@/lib/recipe-form";
 import { RecipeFormFields } from "@/components/recipes/RecipeFormFields";
@@ -31,13 +32,18 @@ export function RecipeCreateDrawer({
 }: RecipeCreateDrawerProps) {
   const qc = useQueryClient();
   const [form, setForm] = useState<RecipeFormData>(emptyRecipeForm());
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
-    if (open) setForm(emptyRecipeForm());
+    if (open) {
+      setForm(emptyRecipeForm());
+      setImageFile(null);
+    }
   }, [open]);
 
   const createMutation = useMutation({
-    mutationFn: () => recipesApi.create(recipeFormToInput(form)),
+    mutationFn: (payload: RecipeInput) => recipesApi.create(payload),
     onSuccess: (recipe) => {
       qc.invalidateQueries({ queryKey: ["admin-recipes"] });
       qc.invalidateQueries({ queryKey: ["admin-recipes-for-plans"] });
@@ -48,13 +54,24 @@ export function RecipeCreateDrawer({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!form.name.trim()) {
       toast.error("Name is required");
       return;
     }
-    createMutation.mutate();
+
+    try {
+      setIsUploading(true);
+      const imageUrl = await resolveRecipeImageUrl(imageFile, form.imageUrl);
+      createMutation.mutate(recipeFormToInput(form, imageUrl));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to upload image");
+    } finally {
+      setIsUploading(false);
+    }
   };
+
+  const saving = isUploading || createMutation.isPending;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -73,6 +90,8 @@ export function RecipeCreateDrawer({
           <RecipeFormFields
             form={form}
             onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            imageFile={imageFile}
+            onImageFileChange={setImageFile}
           />
         </div>
 
@@ -81,16 +100,20 @@ export function RecipeCreateDrawer({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={createMutation.isPending}
+            disabled={saving}
           >
             Cancel
           </Button>
           <Button
             type="button"
             onClick={handleCreate}
-            disabled={createMutation.isPending}
+            disabled={saving}
           >
-            {createMutation.isPending ? "Creating..." : "Create recipe"}
+            {isUploading
+              ? "Uploading image..."
+              : createMutation.isPending
+                ? "Creating..."
+                : "Create recipe"}
           </Button>
         </SheetFooter>
       </SheetContent>

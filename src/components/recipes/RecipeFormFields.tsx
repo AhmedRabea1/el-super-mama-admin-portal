@@ -1,14 +1,22 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { RecipeImageUpload } from "@/components/recipes/RecipeImageUpload";
 import type { RecipeFormData } from "@/lib/recipe-form";
 
 interface RecipeFormFieldsProps {
   form: RecipeFormData;
   onChange: (patch: Partial<RecipeFormData>) => void;
+  imageFile: File | null;
+  onImageFileChange: (file: File | null) => void;
 }
 
-export function RecipeFormFields({ form, onChange }: RecipeFormFieldsProps) {
+export function RecipeFormFields({
+  form,
+  onChange,
+  imageFile,
+  onImageFileChange,
+}: RecipeFormFieldsProps) {
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
@@ -31,14 +39,12 @@ export function RecipeFormFields({ form, onChange }: RecipeFormFieldsProps) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label>Image URL</Label>
-          <Input
-            placeholder="https://..."
-            value={form.imageUrl}
-            onChange={(e) => onChange({ imageUrl: e.target.value })}
-          />
-        </div>
+        <RecipeImageUpload
+          imageUrl={form.imageUrl}
+          imageFile={imageFile}
+          onFileChange={onImageFileChange}
+          onClearSavedUrl={() => onChange({ imageUrl: "" })}
+        />
         <div className="space-y-1.5">
           <Label>Video URL</Label>
           <Input

@@ -56,4 +56,6 @@ export const plansApi = {
     apiFetch<Plan>(`/admin/plans/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   delete: (id: number) =>
     apiFetch<{ message: string }>(`/admin/plans/${id}`, { method: "DELETE" }),
+  duplicate: (id: number) =>
+    apiFetch<Plan>(`/admin/plans/${id}/duplicate`, { method: "POST" }),
 };
