@@ -1,19 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
 import {
   programsApi,
   phasesApi,
   weeksApi,
-  dailyTargetsApi,
   foodTipsApi,
   type Week,
-  type DailyTarget,
-  type DailyTargetInput,
   type FoodTips,
   type FoodTipsInput,
 } from "@/lib/programs-api";
-import { plansApi } from "@/lib/plans-api";
+import { calculatePlanMacros, plansApi } from "@/lib/plans-api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ChevronRight, Plus, Pencil, Trash2, Calendar, UtensilsCrossed, Copy } from "lucide-react";
@@ -30,27 +28,6 @@ import { toast } from "sonner";
 
 interface WeekFormData { weekNumber: string; title: string; description: string; }
 const emptyWeekForm = (): WeekFormData => ({ weekNumber: "1", title: "", description: "" });
-
-interface DailyTargetFormData {
-  dailyCalories: string;
-  protein: string;
-  carbs: string;
-  fats: string;
-  fibers: string;
-  /** Liters/day in the form; converted to ml for the API */
-  waterTargetL: string;
-  supplements: string;
-}
-
-const emptyDailyTargetForm = (): DailyTargetFormData => ({
-  dailyCalories: "",
-  protein: "",
-  carbs: "",
-  fats: "",
-  fibers: "",
-  waterTargetL: "",
-  supplements: "",
-});
 
 function isNutritionCategory(category?: string | null): boolean {
   return (category ?? "").toLowerCase() === "nutrition";
@@ -61,39 +38,6 @@ function linesToArray(text: string): string[] {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-}
-
-function parseRequiredNumber(value: string, label: string): number {
-  const n = Number(value.trim());
-  if (!value.trim() || !Number.isFinite(n)) {
-    throw new Error(`${label} is required`);
-  }
-  return n;
-}
-
-function formToDailyTargetInput(form: DailyTargetFormData): DailyTargetInput {
-  const liters = parseRequiredNumber(form.waterTargetL, "Water target");
-  return {
-    dailyCalories: parseRequiredNumber(form.dailyCalories, "Daily calories"),
-    protein: parseRequiredNumber(form.protein, "Protein"),
-    carbs: parseRequiredNumber(form.carbs, "Carbohydrates"),
-    fats: parseRequiredNumber(form.fats, "Fat"),
-    fibers: parseRequiredNumber(form.fibers, "Fibers"),
-    waterTarget: Math.round(liters * 1000),
-    supplements: linesToArray(form.supplements),
-  };
-}
-
-function targetToForm(target: DailyTarget): DailyTargetFormData {
-  return {
-    dailyCalories: String(target.dailyCalories ?? ""),
-    protein: String(target.protein ?? ""),
-    carbs: String(target.carbs ?? ""),
-    fats: String(target.fats ?? ""),
-    fibers: String(target.fibers ?? ""),
-    waterTargetL: target.waterTarget != null ? String(target.waterTarget / 1000) : "",
-    supplements: (target.supplements ?? []).join("\n"),
-  };
 }
 
 interface FoodTipsFormData {
@@ -124,6 +68,10 @@ function foodTipsToForm(tips: FoodTips): FoodTipsFormData {
   };
 }
 
+function formatMacro(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 export default function PhaseDetail() {
   const { id } = useParams<{ id: string }>();
   const phaseId = Number(id);
@@ -136,13 +84,11 @@ export default function PhaseDetail() {
   const [deleteWeekId, setDeleteWeekId] = useState<number | null>(null);
   const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
 
-  const [targetForm, setTargetForm] = useState<DailyTargetFormData>(emptyDailyTargetForm());
-  const [targetId, setTargetId] = useState<number | null>(null);
-
   const [foodTipsForm, setFoodTipsForm] = useState<FoodTipsFormData>(emptyFoodTipsForm());
   const [foodTipsId, setFoodTipsId] = useState<number | null>(null);
 
   const [selectedPlanIds, setSelectedPlanIds] = useState<number[]>([]);
+  const [previewPlanId, setPreviewPlanId] = useState<string>("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-phase", phaseId],
@@ -157,12 +103,6 @@ export default function PhaseDetail() {
   });
 
   const isNutrition = isNutritionCategory(program?.category);
-
-  const { data: dailyTarget, isLoading: targetLoading } = useQuery({
-    queryKey: ["admin-daily-targets", phaseId],
-    queryFn: () => dailyTargetsApi.getByPhase(phaseId),
-    enabled: !!phaseId && isNutrition,
-  });
 
   const { data: foodTips, isLoading: foodTipsLoading } = useQuery({
     queryKey: ["admin-food-tips", phaseId],
@@ -183,16 +123,6 @@ export default function PhaseDetail() {
   }, [data?.plans]);
 
   useEffect(() => {
-    if (dailyTarget) {
-      setTargetForm(targetToForm(dailyTarget));
-      setTargetId(dailyTarget.id);
-    } else if (!targetLoading && isNutrition) {
-      setTargetForm(emptyDailyTargetForm());
-      setTargetId(null);
-    }
-  }, [dailyTarget, targetLoading, isNutrition]);
-
-  useEffect(() => {
     if (foodTips) {
       setFoodTipsForm(foodTipsToForm(foodTips));
       setFoodTipsId(foodTips.id);
@@ -201,22 +131,6 @@ export default function PhaseDetail() {
       setFoodTipsId(null);
     }
   }, [foodTips, foodTipsLoading, isNutrition]);
-
-  const saveTargetMutation = useMutation({
-    mutationFn: async (form: DailyTargetFormData) => {
-      const payload = formToDailyTargetInput(form);
-      if (targetId != null) {
-        return dailyTargetsApi.update(targetId, payload);
-      }
-      return dailyTargetsApi.create(phaseId, payload);
-    },
-    onSuccess: (saved) => {
-      qc.invalidateQueries({ queryKey: ["admin-daily-targets", phaseId] });
-      setTargetId(saved.id);
-      toast.success(targetId != null ? "Daily targets updated" : "Daily targets saved");
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   const saveFoodTipsMutation = useMutation({
     mutationFn: async (form: FoodTipsFormData) => {
@@ -314,16 +228,6 @@ export default function PhaseDetail() {
     }
   };
 
-  const handleSaveTargets = () => {
-    try {
-      formToDailyTargetInput(targetForm);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Invalid daily targets");
-      return;
-    }
-    saveTargetMutation.mutate(targetForm);
-  };
-
   const handleSaveFoodTips = () => {
     saveFoodTipsMutation.mutate(foodTipsForm);
   };
@@ -339,6 +243,24 @@ export default function PhaseDetail() {
   };
 
   const allPlans = allPlansData?.plans ?? [];
+  const assignedPlans = useMemo(
+    () => allPlans.filter((plan) => selectedPlanIds.includes(plan.id)),
+    [allPlans, selectedPlanIds],
+  );
+
+  useEffect(() => {
+    if (assignedPlans.length === 0) {
+      setPreviewPlanId("");
+      return;
+    }
+    const stillValid = assignedPlans.some((plan) => String(plan.id) === previewPlanId);
+    if (!stillValid) {
+      setPreviewPlanId(String(assignedPlans[0].id));
+    }
+  }, [assignedPlans, previewPlanId]);
+
+  const previewPlan = assignedPlans.find((plan) => String(plan.id) === previewPlanId) ?? null;
+  const previewMacros = calculatePlanMacros(previewPlan);
 
   if (isLoading || programLoading) return (
     <div className="space-y-6">
@@ -389,84 +311,61 @@ export default function PhaseDetail() {
           </TabsList>
 
           <TabsContent value="daily-targets" className="mt-4">
-            {targetLoading ? (
+            {plansLoading ? (
               <Skeleton className="h-64 w-full" />
+            ) : assignedPlans.length === 0 ? (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center py-16 text-center gap-4">
+                  <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                    <UtensilsCrossed className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-lg">No plans assigned</p>
+                    <p className="text-muted-foreground text-sm mt-1">
+                      Assign plans in the Plans tab to preview daily targets.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
             ) : (
               <Card>
-                <CardContent className="pt-6 space-y-4">
-                  <div className="space-y-1.5">
-                    <Label>Daily calories (kcal) *</Label>
-                    <Input
-                      type="number"
-                      placeholder="2200"
-                      value={targetForm.dailyCalories}
-                      onChange={(e) => setTargetForm((f) => ({ ...f, dailyCalories: e.target.value }))}
-                    />
+                <CardContent className="pt-6 space-y-5">
+                  <div className="space-y-1.5 max-w-md">
+                    <Label>Plan</Label>
+                    <Select value={previewPlanId} onValueChange={setPreviewPlanId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a plan" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {assignedPlans.map((plan) => (
+                          <SelectItem key={plan.id} value={String(plan.id)}>
+                            {plan.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Values are calculated from this plan&apos;s recipes.
+                    </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label>Carbohydrates (g) *</Label>
-                      <Input
-                        type="number"
-                        placeholder="250"
-                        value={targetForm.carbs}
-                        onChange={(e) => setTargetForm((f) => ({ ...f, carbs: e.target.value }))}
-                      />
+                      <Label>Daily calories (kcal)</Label>
+                      <Input readOnly value={formatMacro(previewMacros.calories)} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Fibers (g) *</Label>
-                      <Input
-                        type="number"
-                        placeholder="28"
-                        value={targetForm.fibers}
-                        onChange={(e) => setTargetForm((f) => ({ ...f, fibers: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label>Protein (g) *</Label>
-                      <Input
-                        type="number"
-                        placeholder="90"
-                        value={targetForm.protein}
-                        onChange={(e) => setTargetForm((f) => ({ ...f, protein: e.target.value }))}
-                      />
+                      <Label>Carbohydrates (g)</Label>
+                      <Input readOnly value={formatMacro(previewMacros.carbs)} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>Fat (g) *</Label>
-                      <Input
-                        type="number"
-                        placeholder="70"
-                        value={targetForm.fats}
-                        onChange={(e) => setTargetForm((f) => ({ ...f, fats: e.target.value }))}
-                      />
+                      <Label>Protein (g)</Label>
+                      <Input readOnly value={formatMacro(previewMacros.protein)} />
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Water target (L/day) *</Label>
-                    <Input
-                      type="number"
-                      step="0.1"
-                      placeholder="2.5"
-                      value={targetForm.waterTargetL}
-                      onChange={(e) => setTargetForm((f) => ({ ...f, waterTargetL: e.target.value }))}
-                    />
-                    <p className="text-xs text-muted-foreground">Stored as ml on the server (e.g. 2.5 L → 2500 ml).</p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label>Supplements <span className="text-muted-foreground font-normal">(one per line)</span></Label>
-                    <Textarea
-                      placeholder={"Prenatal vitamin\nOmega-3\nVitamin D"}
-                      rows={4}
-                      value={targetForm.supplements}
-                      onChange={(e) => setTargetForm((f) => ({ ...f, supplements: e.target.value }))}
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <Button onClick={handleSaveTargets} disabled={saveTargetMutation.isPending}>
-                      {targetId != null ? "Save Changes" : "Save Daily Targets"}
-                    </Button>
+                    <div className="space-y-1.5">
+                      <Label>Fat (g)</Label>
+                      <Input readOnly value={formatMacro(previewMacros.fats)} />
+                    </div>
                   </div>
                 </CardContent>
               </Card>

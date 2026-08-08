@@ -22,6 +22,7 @@ export interface PlanMealRecipe {
   calories?: number | null;
   protein?: number | null;
   carbs?: number | null;
+  fats?: number | null;
   [key: string]: unknown;
 }
 
@@ -38,6 +39,35 @@ export interface Plan {
   meals: PlanMeal[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface PlanMacros {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+}
+
+function asNumber(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Sum recipe macros across all meals in a plan. */
+export function calculatePlanMacros(plan: Plan | null | undefined): PlanMacros {
+  const meals = plan?.meals ?? [];
+  return meals.reduce<PlanMacros>(
+    (totals, meal) => {
+      const recipe = meal.recipe;
+      return {
+        calories: totals.calories + asNumber(recipe?.calories),
+        protein: totals.protein + asNumber(recipe?.protein),
+        carbs: totals.carbs + asNumber(recipe?.carbs),
+        fats: totals.fats + asNumber(recipe?.fats),
+      };
+    },
+    { calories: 0, protein: 0, carbs: 0, fats: 0 },
+  );
 }
 
 export type PlanInput = {
