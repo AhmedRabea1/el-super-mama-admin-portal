@@ -4,6 +4,7 @@ import { Link, useParams, useLocation } from "wouter";
 import { plansApi, type Plan, type PlanInput } from "@/lib/plans-api";
 import { recipesApi } from "@/lib/recipes-api";
 import { RecipeCreateDrawer } from "@/components/recipes/RecipeCreateDrawer";
+import { RecipeCombobox } from "@/components/recipes/RecipeCombobox";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,7 +77,7 @@ export default function NutritionPlanForm() {
 
   const { data: recipesData, isLoading: recipesLoading } = useQuery({
     queryKey: ["admin-recipes-for-plans"],
-    queryFn: () => recipesApi.list({ page: 1, limit: 100 }),
+    queryFn: () => recipesApi.list({ page: 1, limit: 500 }),
   });
 
   const recipes = recipesData?.recipes ?? [];
@@ -277,26 +278,12 @@ export default function NutritionPlanForm() {
                           Create recipe
                         </button>
                       </div>
-                      <Select
+                      <RecipeCombobox
+                        recipes={recipes}
                         value={meal.recipeId || undefined}
-                        onValueChange={(v) => updateMeal(index, { recipeId: v })}
-                      >
-                        <SelectTrigger
-                          className={recipeMissing ? "border-destructive focus:ring-destructive" : ""}
-                          aria-invalid={recipeMissing}
-                        >
-                          <SelectValue placeholder="Select recipe" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {recipes.length === 0 ? (
-                            <SelectItem value="__none" disabled>No recipes yet</SelectItem>
-                          ) : (
-                            recipes.map((r) => (
-                              <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
+                        onChange={(recipeId) => updateMeal(index, { recipeId })}
+                        invalid={recipeMissing}
+                      />
                       <p className={`text-xs min-h-4 ${recipeMissing ? "text-destructive" : "invisible"}`}>
                         Recipe is required for this meal type
                       </p>
