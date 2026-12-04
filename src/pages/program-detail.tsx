@@ -9,13 +9,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Plus, ChevronRight, Pencil, Trash2, Layers, Copy } from "lucide-react";
 import { toast } from "sonner";
 
-interface PhaseFormData { name: string; description: string; orderIndex: string; }
-const emptyPhaseForm = (): PhaseFormData => ({ name: "", description: "", orderIndex: "0" });
+interface PhaseFormData {
+  name: string;
+  description: string;
+  orderIndex: string;
+  isHidden: boolean;
+}
+const emptyPhaseForm = (): PhaseFormData => ({
+  name: "",
+  description: "",
+  orderIndex: "0",
+  isHidden: false,
+});
 
 export default function ProgramDetail() {
   const { id } = useParams<{ id: string }>();
@@ -37,7 +48,12 @@ export default function ProgramDetail() {
 
   const createPhaseMutation = useMutation({
     mutationFn: (d: PhaseFormData) =>
-      phasesApi.create(programId, { name: d.name, description: d.description || undefined, orderIndex: Number(d.orderIndex) }),
+      phasesApi.create(programId, {
+        name: d.name,
+        description: d.description || undefined,
+        orderIndex: Number(d.orderIndex),
+        isHidden: d.isHidden,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-program", programId] });
       toast.success("Phase created");
@@ -49,7 +65,12 @@ export default function ProgramDetail() {
 
   const updatePhaseMutation = useMutation({
     mutationFn: ({ phaseId, data }: { phaseId: number; data: PhaseFormData }) =>
-      phasesApi.update(phaseId, { name: data.name, description: data.description || undefined, orderIndex: Number(data.orderIndex) }),
+      phasesApi.update(phaseId, {
+        name: data.name,
+        description: data.description || undefined,
+        orderIndex: Number(data.orderIndex),
+        isHidden: data.isHidden,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-program", programId] });
       toast.success("Phase updated");
@@ -65,6 +86,17 @@ export default function ProgramDetail() {
       qc.invalidateQueries({ queryKey: ["admin-program", programId] });
       toast.success("Phase deleted");
       setDeletePhaseId(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const visibilityMutation = useMutation({
+    mutationFn: ({ phaseId, isHidden }: { phaseId: number; isHidden: boolean }) =>
+      phasesApi.setVisibility(phaseId, isHidden),
+    onSuccess: (phase) => {
+      qc.invalidateQueries({ queryKey: ["admin-program", programId] });
+      qc.invalidateQueries({ queryKey: ["admin-phase", phase.id] });
+      toast.success(phase.isHidden ? "Phase hidden" : "Phase visible");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -87,7 +119,12 @@ export default function ProgramDetail() {
 
   const openEditPhase = (phase: Phase) => {
     setEditingPhase(phase);
-    setPhaseForm({ name: phase.name, description: phase.description ?? "", orderIndex: String(phase.orderIndex) });
+    setPhaseForm({
+      name: phase.name,
+      description: phase.description ?? "",
+      orderIndex: String(phase.orderIndex),
+      isHidden: phase.isHidden ?? false,
+    });
     setShowPhaseForm(true);
   };
 
@@ -184,13 +221,29 @@ export default function ProgramDetail() {
                     {idx + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold">{phase.name}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold">{phase.name}</p>
+                      {phase.isHidden && <Badge variant="secondary">Hidden</Badge>}
+                    </div>
                     {phase.description && (
                       <p className="text-sm text-muted-foreground truncate">{phase.description}</p>
                     )}
                     <p className="text-xs text-muted-foreground mt-0.5">Order: {phase.orderIndex}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor={`phase-visible-${phase.id}`} className="text-xs text-muted-foreground">
+                        Visible
+                      </Label>
+                      <Switch
+                        id={`phase-visible-${phase.id}`}
+                        checked={!phase.isHidden}
+                        disabled={visibilityMutation.isPending}
+                        onCheckedChange={(checked) =>
+                          visibilityMutation.mutate({ phaseId: phase.id, isHidden: !checked })
+                        }
+                      />
+                    </div>
                     <Button variant="ghost" size="icon" onClick={() => openEditPhase(phase)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -240,6 +293,19 @@ export default function ProgramDetail() {
                 type="number"
                 value={phaseForm.orderIndex}
                 onChange={(e) => setPhaseForm((f) => ({ ...f, orderIndex: e.target.value }))}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+              <div>
+                <Label htmlFor="phase-hidden">Hidden</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Hidden phases stay in admin but are hidden from the app.
+                </p>
+              </div>
+              <Switch
+                id="phase-hidden"
+                checked={phaseForm.isHidden}
+                onCheckedChange={(v) => setPhaseForm((f) => ({ ...f, isHidden: v }))}
               />
             </div>
           </div>

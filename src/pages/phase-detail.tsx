@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -154,11 +155,22 @@ export default function PhaseDetail() {
         name: data!.name,
         description: data!.description ?? undefined,
         orderIndex: data!.orderIndex,
+        isHidden: data!.isHidden,
         planIds,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-phase", phaseId] });
       toast.success("Plans updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const visibilityMutation = useMutation({
+    mutationFn: (isHidden: boolean) => phasesApi.setVisibility(phaseId, isHidden),
+    onSuccess: (phase) => {
+      qc.invalidateQueries({ queryKey: ["admin-phase", phaseId] });
+      qc.invalidateQueries({ queryKey: ["admin-program", phase.programId] });
+      toast.success(phase.isHidden ? "Phase hidden" : "Phase visible");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -285,19 +297,35 @@ export default function PhaseDetail() {
           <ChevronRight className="h-3 w-3" />
           <span className="text-foreground font-medium">{data.name}</span>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowDuplicateConfirm(true)}
-          disabled={duplicatePhaseMutation.isPending}
-        >
-          <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate Phase
-        </Button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="phase-visible" className="text-xs text-muted-foreground">
+              Visible
+            </Label>
+            <Switch
+              id="phase-visible"
+              checked={!data.isHidden}
+              disabled={visibilityMutation.isPending}
+              onCheckedChange={(checked) => visibilityMutation.mutate(!checked)}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowDuplicateConfirm(true)}
+            disabled={duplicatePhaseMutation.isPending}
+          >
+            <Copy className="h-3.5 w-3.5 mr-1.5" /> Duplicate Phase
+          </Button>
+        </div>
       </div>
 
       <Card>
         <CardContent className="pt-6">
-          <h1 className="text-2xl font-bold">{data.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-2xl font-bold">{data.name}</h1>
+            {data.isHidden && <Badge variant="secondary">Hidden</Badge>}
+          </div>
           {data.description && <p className="text-muted-foreground mt-1">{data.description}</p>}
         </CardContent>
       </Card>

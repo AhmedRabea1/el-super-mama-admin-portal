@@ -35,6 +35,7 @@ export interface Phase {
   name: string;
   description?: string | null;
   orderIndex: number;
+  isHidden: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -100,6 +101,7 @@ export type PhaseInput = {
   description?: string;
   orderIndex?: number;
   planIds?: number[];
+  isHidden?: boolean;
 };
 
 export interface WeekDetail extends Week {
@@ -135,6 +137,11 @@ export const phasesApi = {
     apiFetch<{ message: string }>(`/admin/phases/${id}`, { method: "DELETE" }),
   duplicate: (id: number) =>
     apiFetch<Phase>(`/admin/phases/${id}/duplicate`, { method: "POST" }),
+  setVisibility: (id: number, isHidden: boolean) =>
+    apiFetch<Phase>(`/admin/phases/${id}/visibility`, {
+      method: "PATCH",
+      body: JSON.stringify({ isHidden }),
+    }),
 };
 
 export interface DailyTarget {
